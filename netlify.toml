@@ -1,0 +1,20 @@
+# Chi apre l'amministrazione sul nuovo sito viene mandato a WordPress su www.
+# Queste regole vanno prima di eventuali regole generiche (es. "/*").
+
+[[redirects]]
+  from = "/wp-admin"
+  to = "https://www.nadiaclementi.it/wp-admin/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/wp-admin/*"
+  to = "https://www.nadiaclementi.it/wp-admin/:splat"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/wp-login.php"
+  to = "https://www.nadiaclementi.it/wp-login.php"
+  status = 302
+  force = true
