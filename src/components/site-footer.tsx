@@ -35,7 +35,7 @@ export function SiteFooter() {
                 Mappa delle voci
               </Link>
             </li>
-            {beyondRubrics.slice(0, 4).map((item) => (
+            {beyondRubrics.slice(0, 5).map((item) => (
               <li key={item.slug}>
                 <Link href={`/rubrica/${item.slug}`} className="hover:text-glow">
                   {item.name}

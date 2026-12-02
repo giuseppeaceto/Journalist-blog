@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleBody } from "@/components/article-body";
@@ -58,17 +57,6 @@ export default async function ArticlePage({ params }: Props) {
       <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">{post.title}</h1>
 
       <SocialShare title={post.title} slug={slug} variant="bar" />
-
-      {post.image ? (
-        <Image
-          src={post.image}
-          alt={post.imageAlt}
-          width={1200}
-          height={800}
-          priority
-          className="mt-8 w-full bg-line object-cover"
-        />
-      ) : null}
 
       <div className="mt-8">
         <ArticleBody html={post.content} />

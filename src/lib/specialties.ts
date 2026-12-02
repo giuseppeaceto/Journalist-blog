@@ -85,6 +85,7 @@ export const beyondRubrics = [
   { slug: "cultura", name: "Cultura" },
   { slug: "eventi", name: "Eventi" },
   { slug: "viaggi", name: "Viaggi" },
+  { slug: "storia-personaggi", name: "Storie e protagonisti" },
   { slug: "libri", name: "Libri" },
 ] as const;
 

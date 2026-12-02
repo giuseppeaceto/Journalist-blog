@@ -131,8 +131,8 @@ export default async function HomePage() {
               <HomeEditorialCard
                 title="Storie e protagonisti"
                 description="Incontri con persone, associazioni e comunità che fanno la differenza ogni giorno."
-                href="/articoli"
-                action="Esplora gli articoli"
+                href="/rubrica/storia-personaggi"
+                action="Leggi le storie"
                 image="/Cover/persone.jpg"
                 imageAlt="Due persone si tendono la mano in un gesto di vicinanza"
               />

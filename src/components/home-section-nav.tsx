@@ -1,8 +1,8 @@
 import Link from "next/link";
 import {
   BookOpen,
+  CalendarDays,
   Compass,
-  MapPinned,
   NotebookPen,
   Plane,
   Stethoscope,
@@ -13,9 +13,9 @@ import {
 const destinations = [
   { label: "Medicina e ricerca", href: "/medicina", icon: Stethoscope },
   { label: "Cultura e società", href: "/rubrica/cultura", icon: Theater },
-  { label: "Storie e protagonisti", href: "/articoli", icon: Users },
+  { label: "Storie e protagonisti", href: "/rubrica/storia-personaggi", icon: Users },
   { label: "Viaggi", href: "/rubrica/viaggi", icon: Plane },
-  { label: "Mappa delle voci", href: "/medicina/mappa", icon: MapPinned },
+  { label: "Eventi", href: "/rubrica/eventi", icon: CalendarDays },
   { label: "Diario", href: "/diario", icon: NotebookPen },
   { label: "Pubblicazioni", href: "#pubblicazioni", icon: BookOpen },
   { label: "Il mio percorso", href: "/chi-sono", icon: Compass },
