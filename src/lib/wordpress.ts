@@ -112,6 +112,11 @@ export function cleanContent(html: string) {
       a: ["href", "target", "rel"],
       img: ["src", "alt"],
     },
+    // Consenti le immagini inline incollate da Word (data URI in `src`): senza
+    // questo lo schema `data:` non è tra quelli ammessi e la `src` viene rimossa.
+    allowedSchemesByTag: {
+      img: ["http", "https", "data"],
+    },
     transformTags: {
       a: (tagName, attribs) => ({
         tagName,
