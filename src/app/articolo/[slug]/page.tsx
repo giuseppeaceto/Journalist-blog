@@ -16,10 +16,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPostBySlug(slug);
   if (!post) return { title: "Articolo" };
+  const description = post.description || post.excerpt;
   return {
     title: post.title,
-    description: post.description || post.excerpt,
-    openGraph: post.image ? { images: [{ url: post.image, alt: post.imageAlt }] } : undefined,
+    description,
+    alternates: { canonical: `/articolo/${slug}` },
+    openGraph: {
+      type: "article",
+      url: `/articolo/${slug}`,
+      title: post.title,
+      description,
+      siteName: "Nadia Clementi",
+      locale: "it_IT",
+      images: post.image ? [{ url: post.image, alt: post.imageAlt }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description,
+      images: post.image ? [post.image] : undefined,
+    },
   };
 }
 

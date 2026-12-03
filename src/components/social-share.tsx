@@ -21,8 +21,11 @@ export function SocialShare({ title, slug, variant = "bar" }: SocialShareProps) 
     () => false,
   );
 
-  const fallbackUrl = `https://www.nadiaclementi.it/articolo/${slug}`;
-  const shareUrl = isClient && typeof window !== "undefined" ? window.location.href : fallbackUrl;
+  const fallbackUrl = `https://giornalista.nadiaclementi.it/articolo/${slug}`;
+  const shareUrl =
+    isClient && typeof window !== "undefined"
+      ? `${window.location.origin}/articolo/${slug}`
+      : fallbackUrl;
   const canNativeShare =
     isClient && typeof navigator !== "undefined" && typeof navigator.share === "function";
   const encodedUrl = encodeURIComponent(shareUrl);

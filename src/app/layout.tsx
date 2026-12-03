@@ -15,12 +15,18 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://giornalista.nadiaclementi.it"),
   title: {
     default: "Nadia Clementi",
     template: "%s · Nadia Clementi",
   },
   description:
     "Racconti, interviste e sguardi curiosi sul mondo. Il blog di Nadia Clementi, giornalista.",
+  openGraph: {
+    type: "website",
+    siteName: "Nadia Clementi",
+    locale: "it_IT",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
