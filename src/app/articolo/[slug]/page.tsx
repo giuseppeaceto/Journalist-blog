@@ -5,7 +5,7 @@ import { ArticleBody } from "@/components/article-body";
 import { BackButton } from "@/components/back-button";
 import { PostCard } from "@/components/post-card";
 import { SocialShare } from "@/components/social-share";
-import { formatDate, readingMinutes } from "@/lib/format";
+import { formatDate, readingMinutes, socialImageUrl } from "@/lib/format";
 import { getPostBySlug, getPosts } from "@/lib/wordpress";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -17,6 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPostBySlug(slug);
   if (!post) return { title: "Articolo" };
   const description = post.description || post.excerpt;
+  const image = socialImageUrl(post.image);
   return {
     title: post.title,
     description,
@@ -28,13 +29,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       siteName: "Nadia Clementi",
       locale: "it_IT",
-      images: post.image ? [{ url: post.image, alt: post.imageAlt }] : undefined,
+      images: image
+        ? [{ url: image, width: 1200, height: 630, alt: post.imageAlt }]
+        : undefined,
     },
     twitter: {
       card: "summary_large_image",
       title: post.title,
       description,
-      images: post.image ? [post.image] : undefined,
+      images: image ? [image] : undefined,
     },
   };
 }
