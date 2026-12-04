@@ -26,6 +26,17 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Nadia Clementi",
     locale: "it_IT",
+    images: [
+      {
+        url: "/Cover/diario.jpg",
+        width: 1280,
+        height: 815,
+        alt: "Nadia Clementi, giornalista",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 };
 

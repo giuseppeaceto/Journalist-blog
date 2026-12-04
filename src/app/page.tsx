@@ -14,7 +14,6 @@ import { getCategoryBySlug, getPosts } from "@/lib/wordpress";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Voci dal Mondo",
   description:
     "Dai progressi della medicina alle storie di vita quotidiana: incontri con specialisti, approfondimenti clinici e racconti sul nostro presente. Il rigore della divulgazione unito alla forza delle parole.",
 };
