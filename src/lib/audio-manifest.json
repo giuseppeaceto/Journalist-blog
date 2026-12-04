@@ -1,0 +1,20 @@
+{
+  "walter-ricciardi-quando-la-scienza-incontra-la-responsabilita-sociale": {
+    "file": "/audio/walter-ricciardi-quando-la-scienza-incontra-la-responsabilita-sociale.mp3",
+    "voiceId": "EXAVITQu4vr4xnSDxMaL",
+    "modelId": "eleven_multilingual_v2",
+    "characters": 2327,
+    "durationSec": 153,
+    "hash": "8294b5e2b72c9429090a055ffe9066216c40461d",
+    "generatedAt": "2026-12-04T09:11:09.225Z"
+  },
+  "giulio-tremonti-ripensare-il-mondo-oltre-la-globalizzazione": {
+    "file": "/audio/giulio-tremonti-ripensare-il-mondo-oltre-la-globalizzazione.mp3",
+    "voiceId": "EXAVITQu4vr4xnSDxMaL",
+    "modelId": "eleven_multilingual_v2",
+    "characters": 3766,
+    "durationSec": 256,
+    "hash": "8f2cbb37c61300b773ba4e51088351101542d6da",
+    "generatedAt": "2026-12-04T09:11:20.143Z"
+  }
+}

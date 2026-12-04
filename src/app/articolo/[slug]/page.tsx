@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArticleAudioPlayer } from "@/components/article-audio-player";
 import { ArticleBody } from "@/components/article-body";
 import { BackButton } from "@/components/back-button";
 import { PostCard } from "@/components/post-card";
 import { SocialShare } from "@/components/social-share";
+import { getArticleAudio } from "@/lib/audio";
 import { formatDate, readingMinutes, socialImageUrl } from "@/lib/format";
 import { getPostBySlug, getPosts } from "@/lib/wordpress";
 
@@ -48,6 +50,7 @@ export default async function ArticlePage({ params }: Props) {
   if (!post) notFound();
 
   const category = post.categories[0];
+  const audio = getArticleAudio(slug);
   const related = category
     ? (await getPosts({ categories: category.id, perPage: 4, exclude: post.id })).posts
         .filter((item) => item.id !== post.id)
@@ -74,6 +77,12 @@ export default async function ArticlePage({ params }: Props) {
         </span>
       </p>
       <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">{post.title}</h1>
+
+      {audio ? (
+        <div className="mt-6">
+          <ArticleAudioPlayer src={audio.file} title={post.title} />
+        </div>
+      ) : null}
 
       <SocialShare title={post.title} slug={slug} variant="bar" />
 
