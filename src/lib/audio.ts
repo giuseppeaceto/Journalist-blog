@@ -8,6 +8,8 @@ export type ArticleAudio = {
   characters?: number;
   /** Durata stimata in secondi: il player legge comunque quella reale dall'audio. */
   durationSec?: number;
+  /** Forma d'onda precalcolata (valori 0..1): evita di scaricare l'audio solo per disegnarla. */
+  peaks?: number[];
   /** Hash del testo dell'articolo: serve a rigenerare solo se il contenuto cambia. */
   hash?: string;
   generatedAt?: string;

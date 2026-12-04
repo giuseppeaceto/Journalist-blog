@@ -6,6 +6,8 @@ import { Pause, Play } from "lucide-react";
 type Props = {
   src: string;
   title: string;
+  /** Peaks della waveform precalcolati a build time (valori 0..1). */
+  peaks?: number[];
 };
 
 const BAR_COUNT = 68;
@@ -17,7 +19,24 @@ function formatTime(seconds: number) {
   return `${minutes}:${String(rest).padStart(2, "0")}`;
 }
 
-export function ArticleAudioPlayer({ src, title }: Props) {
+/** Ricampiona i peaks precalcolati al numero di barre effettivamente disegnate. */
+function resamplePeaks(source: number[], count: number): number[] {
+  if (source.length === count) return source;
+  const block = source.length / count;
+  const result: number[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const start = Math.floor(i * block);
+    const end = Math.max(start + 1, Math.floor((i + 1) * block));
+    let peak = 0;
+    for (let j = start; j < end && j < source.length; j += 1) {
+      if (source[j] > peak) peak = source[j];
+    }
+    result.push(peak);
+  }
+  return result;
+}
+
+export function ArticleAudioPlayer({ src, title, peaks: precomputed }: Props) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const peaksRequested = useRef(false);
@@ -25,12 +44,15 @@ export function ArticleAudioPlayer({ src, title }: Props) {
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [peaks, setPeaks] = useState<number[] | null>(null);
+  const [peaks, setPeaks] = useState<number[] | null>(() =>
+    precomputed && precomputed.length ? resamplePeaks(precomputed, BAR_COUNT) : null,
+  );
 
   // Estrae i "peaks" della forma d'onda decodificando l'MP3 nel browser, senza
   // download bloccante: parte dopo il render (requestIdleCallback) per non
-  // competere con LCP.
+  // competere con LCP. Viene saltato quando i peaks sono già nel manifest.
   const loadPeaks = useCallback(() => {
+    if (precomputed && precomputed.length) return;
     if (peaksRequested.current) return;
     peaksRequested.current = true;
 
@@ -66,7 +88,7 @@ export function ArticleAudioPlayer({ src, title }: Props) {
     } else {
       window.setTimeout(() => void run(), 300);
     }
-  }, [src]);
+  }, [src, precomputed]);
 
   useEffect(() => {
     loadPeaks();

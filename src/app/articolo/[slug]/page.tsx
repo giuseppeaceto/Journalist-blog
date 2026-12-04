@@ -80,7 +80,7 @@ export default async function ArticlePage({ params }: Props) {
 
       {audio ? (
         <div className="mt-6">
-          <ArticleAudioPlayer src={audio.file} title={post.title} />
+          <ArticleAudioPlayer src={audio.file} title={post.title} peaks={audio.peaks} />
         </div>
       ) : null}
 
