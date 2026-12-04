@@ -14,15 +14,19 @@ const API_KEY = process.env.ELEVENLABS_API_KEY;
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID;
 const MODEL_ID = process.env.ELEVENLABS_MODEL_ID ?? "eleven_multilingual_v2";
 const COUNT = Number(process.env.TTS_COUNT ?? 3);
+/** Se impostato, genera solo l'articolo con questo slug (ignora TTS_COUNT). */
+const SLUG = process.env.TTS_SLUG?.trim() || null;
 const OUTPUT_FORMAT = process.env.ELEVENLABS_OUTPUT_FORMAT ?? "mp3_44100_64";
 const MAX_CHARS_PER_REQUEST = Number(process.env.TTS_MAX_CHARS ?? 2400);
 /** Numero di barre della waveform precalcolate e salvate nel manifest. */
 const PEAK_COUNT = 100;
+/** Articoli richiesti per pagina quando si scorre l'archivio a ritroso. */
+const LIST_PER_PAGE = 10;
 
 const OUT_DIR = join(root, "public/audio");
 const MANIFEST_PATH = join(root, "src/lib/audio-manifest.json");
 
-if (COUNT > 0 && (!API_KEY || !VOICE_ID)) {
+if ((COUNT > 0 || SLUG) && (!API_KEY || !VOICE_ID)) {
   console.error(
     "Mancano ELEVENLABS_API_KEY e/o ELEVENLABS_VOICE_ID.\n" +
       "Aggiungili in .env.local (vedi .env.example) prima di lanciare `npm run tts`.",
@@ -200,15 +204,99 @@ function readManifest() {
   }
 }
 
-async function fetchLatestPosts(count) {
+/** Elenco articoli di una pagina (dal più recente), con il contenuto incluso. */
+async function fetchPostsPage(page, perPage) {
   const url = new URL(`${API_BASE}/posts`);
-  url.searchParams.set("per_page", String(count));
+  url.searchParams.set("page", String(page));
+  url.searchParams.set("per_page", String(perPage));
   url.searchParams.set("_fields", "id,slug,title,content,link,date");
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`WordPress ha risposto ${response.status}`);
   }
-  return response.json();
+  return {
+    posts: await response.json(),
+    totalPages: Number(response.headers.get("x-wp-totalpages") ?? "1"),
+  };
+}
+
+/** Scarica un singolo articolo dallo slug (con contenuto completo). */
+async function fetchPostBySlug(slug) {
+  const url = new URL(`${API_BASE}/posts`);
+  url.searchParams.set("slug", slug);
+  url.searchParams.set("_fields", "id,slug,title,content,link,date");
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`WordPress ha risposto ${response.status}`);
+  }
+  const posts = await response.json();
+  return Array.isArray(posts) ? posts[0] ?? null : null;
+}
+
+/**
+ * Genera l'audio di un singolo articolo e aggiorna il manifest.
+ * Ritorna quanti audio sono stati creati (0 se saltato) e i caratteri consumati.
+ */
+async function generatePost(post, manifest) {
+  const title = plainText(post.title?.rendered ?? post.title ?? "");
+  const text = plainText(post.content?.rendered ?? post.content ?? "");
+  const hash = createHash("sha1").update(text).digest("hex");
+  const file = `/audio/${encodeURIComponent(post.slug)}.mp3`;
+  const filePath = join(OUT_DIR, `${post.slug}.mp3`);
+
+  if (manifest[post.slug]?.hash === hash && existsSync(filePath)) {
+    console.log(`= ${post.slug} · già presente, passo oltre`);
+    return { generated: 0, spentChars: 0 };
+  }
+
+  if (!text) {
+    console.warn(`! ${post.slug} · contenuto vuoto, salto`);
+    return { generated: 0, spentChars: 0 };
+  }
+
+  const chunks = chunkText(text, MAX_CHARS_PER_REQUEST);
+  console.log(`↓ ${post.slug} · ${title}`);
+  console.log(`   ${text.length} caratteri in ${chunks.length} richieste`);
+
+  const buffers = [];
+  let spentChars = 0;
+  try {
+    for (let i = 0; i < chunks.length; i += 1) {
+      const buffer = await synthesizeWithRetry(chunks[i]);
+      buffers.push(buffer);
+      spentChars += chunks[i].length;
+      if (i < chunks.length - 1) await sleep(400);
+    }
+  } catch (error) {
+    console.error(`✗ ${post.slug} · generazione fallita: ${error.message}`);
+    return { generated: 0, spentChars };
+  }
+
+  const audio = Buffer.concat(buffers);
+  writeFileSync(filePath, audio);
+
+  // Stima della durata dall'MP3, usata solo come fallback in UI.
+  const durationSec = Math.round((audio.length * 8) / (bitrateKbps(OUTPUT_FORMAT) * 1000));
+
+  let peaks;
+  try {
+    peaks = computePeaks(filePath, PEAK_COUNT);
+  } catch (error) {
+    console.warn(`! ${post.slug} · peaks non calcolati: ${error.message}`);
+  }
+
+  manifest[post.slug] = {
+    file,
+    voiceId: VOICE_ID,
+    modelId: MODEL_ID,
+    characters: text.length,
+    durationSec,
+    hash,
+    peaks,
+    generatedAt: new Date().toISOString(),
+  };
+  console.log(`✓ ${post.slug} · ${(audio.length / 1024 / 1024).toFixed(2)} MB salvati`);
+  return { generated: 1, spentChars };
 }
 
 async function main() {
@@ -218,89 +306,70 @@ async function main() {
   // 1. Backfill dei peaks mancanti sui file già esistenti (solo ffmpeg, nessuna API).
   backfillPeaks(manifest);
 
-  // 2. Con TTS_COUNT=0 ci si ferma qui: serve solo a rigenerare i peaks.
+  // 2. Modalità mirata: genera solo l'articolo indicato in TTS_SLUG.
+  if (SLUG) {
+    console.log(`Genero solo l'articolo: ${SLUG}`);
+    const post = await fetchPostBySlug(SLUG);
+    if (!post) {
+      console.error(`Articolo "${SLUG}" non trovato.`);
+      process.exit(1);
+    }
+    const result = await generatePost(post, manifest);
+    writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
+    if (result.generated === 0) {
+      console.log("\nNessun nuovo audio creato per questo articolo.");
+      return;
+    }
+    console.log(`\nFatto: 1 nuovo audio, ${result.spentChars} caratteri consumati.`);
+    console.log(
+      "Nota: con il piano gratuito ElevenLabs l'attribuzione è obbligatoria (già mostrata nel player).",
+    );
+    return;
+  }
+
+  // 3. Con TTS_COUNT=0 ci si ferma qui: serve solo a rigenerare i peaks.
   if (COUNT <= 0) {
     writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
     console.log("TTS_COUNT=0: nessuna generazione richiesta, manifest aggiornato.");
     return;
   }
 
-  console.log(`Recupero gli ultimi ${COUNT} articoli da WordPress…`);
-  const posts = await fetchLatestPosts(COUNT);
-  if (!Array.isArray(posts) || posts.length === 0) {
-    console.log("Nessun articolo trovato.");
-    writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
-    return;
-  }
+  console.log(
+    `Cerco ${COUNT} articoli senza audio scorrendo l'archivio dal più recente al più vecchio…`,
+  );
 
   let spentChars = 0;
   let generated = 0;
+  let page = 1;
+  let totalPages = 1;
 
-  for (const post of posts) {
-    const title = plainText(post.title?.rendered ?? post.title ?? "");
-    const text = plainText(post.content?.rendered ?? post.content ?? "");
-    const hash = createHash("sha1").update(text).digest("hex");
-    const file = `/audio/${encodeURIComponent(post.slug)}.mp3`;
-    const filePath = join(OUT_DIR, `${post.slug}.mp3`);
+  // Scorre l'archivio a ritroso finché non ha generato COUNT nuovi audio,
+  // saltando quelli già presenti nel manifest.
+  while (generated < COUNT && page <= totalPages) {
+    const { posts, totalPages: pages } = await fetchPostsPage(page, LIST_PER_PAGE);
+    totalPages = pages;
+    if (!Array.isArray(posts) || posts.length === 0) break;
 
-    if (manifest[post.slug]?.hash === hash && existsSync(filePath)) {
-      console.log(`= ${post.slug} · già aggiornato, salto`);
-      continue;
+    for (const post of posts) {
+      if (generated >= COUNT) break;
+      const result = await generatePost(post, manifest);
+      generated += result.generated;
+      spentChars += result.spentChars;
     }
 
-    if (!text) {
-      console.warn(`! ${post.slug} · contenuto vuoto, salto`);
-      continue;
-    }
-
-    const chunks = chunkText(text, MAX_CHARS_PER_REQUEST);
-    console.log(`↓ ${post.slug} · ${title}`);
-    console.log(`   ${text.length} caratteri in ${chunks.length} richieste`);
-
-    const buffers = [];
-    try {
-      for (let i = 0; i < chunks.length; i += 1) {
-        const buffer = await synthesizeWithRetry(chunks[i]);
-        buffers.push(buffer);
-        spentChars += chunks[i].length;
-        if (i < chunks.length - 1) await sleep(400);
-      }
-    } catch (error) {
-      console.error(`✗ ${post.slug} · generazione fallita: ${error.message}`);
-      continue;
-    }
-
-    const audio = Buffer.concat(buffers);
-    writeFileSync(filePath, audio);
-
-    // Stima della durata dall'MP3, usata solo come fallback in UI.
-    const durationSec = Math.round((audio.length * 8) / (bitrateKbps(OUTPUT_FORMAT) * 1000));
-
-    let peaks;
-    try {
-      peaks = computePeaks(filePath, PEAK_COUNT);
-    } catch (error) {
-      console.warn(`! ${post.slug} · peaks non calcolati: ${error.message}`);
-    }
-
-    manifest[post.slug] = {
-      file,
-      voiceId: VOICE_ID,
-      modelId: MODEL_ID,
-      characters: text.length,
-      durationSec,
-      hash,
-      peaks,
-      generatedAt: new Date().toISOString(),
-    };
-    generated += 1;
-    console.log(`✓ ${post.slug} · ${(audio.length / 1024 / 1024).toFixed(2)} MB salvati`);
+    page += 1;
   }
 
   writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log(
-    `\nFatto: ${generated} nuovi audio, ${spentChars} caratteri consumati questo giro.`,
-  );
+
+  if (generated === 0) {
+    console.log(
+      "\nNessun nuovo articolo da sintetizzare: tutti quelli trovati hanno già l'audio.",
+    );
+    return;
+  }
+
+  console.log(`\nFatto: ${generated} nuovi audio, ${spentChars} caratteri consumati questo giro.`);
   console.log(
     "Nota: con il piano gratuito ElevenLabs l'attribuzione è obbligatoria (già mostrata nel player).",
   );

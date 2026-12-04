@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Headphones } from "lucide-react";
+import { getArticleAudio } from "@/lib/audio";
 import { formatDate } from "@/lib/format";
 import type { Post } from "@/lib/types";
 
@@ -17,6 +18,12 @@ export function PostCard({
 }) {
   const category = post.categories[0];
   const categoryName = category?.slug === "pensieri" ? "Diario" : category?.name;
+  const audioBadge = getArticleAudio(post.slug) ? (
+    <span className="absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-accent/90 px-1.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white shadow-sm backdrop-blur-sm">
+      <Headphones className="size-3" aria-hidden />
+      Audio
+    </span>
+  ) : null;
 
   if (layout === "row") {
     return (
@@ -36,6 +43,7 @@ export function PostCard({
           ) : (
             <div className={`w-full bg-accent-deep ${aspectRatio === "square" ? "aspect-square" : "aspect-[4/3]"}`} />
           )}
+          {audioBadge}
         </Link>
         <div className="min-w-0 flex-1 py-0.5">
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-accent">
@@ -96,6 +104,7 @@ export function PostCard({
             }`}
           />
         )}
+        {audioBadge}
       </Link>
       <div className={featured ? "" : "flex flex-1 flex-col px-1 pb-2 pt-3"}>
         <p className="text-xs font-medium uppercase tracking-[0.16em] text-accent">
