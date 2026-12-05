@@ -77,7 +77,7 @@ export function SiteHeader() {
               <p className="font-display text-lg font-semibold tracking-tight text-ink sm:text-2xl truncate">
                 Nadia Clementi
               </p>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.22em] text-ink/55">
+              <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.22em] text-ink/80">
                 Giornalista
               </p>
             </div>
