@@ -111,6 +111,22 @@ export function cleanContent(html: string) {
     allowedAttributes: {
       a: ["href", "target", "rel"],
       img: ["src", "alt"],
+      // I contenuti incollati da Word portano l'allineamento in `style`
+      // (es. `text-align: justify`): lo teniamo per non perdere la formattazione
+      // originale, ma solo per le proprietà consentite qui sotto.
+      p: ["style"],
+      h2: ["style"],
+      h3: ["style"],
+      h4: ["style"],
+      blockquote: ["style"],
+      li: ["style"],
+    },
+    // Dell'attributo `style` conserviamo soltanto l'allineamento; font, colori e
+    // dimensioni restano quelli del sito. Il valore inline ha priorità sul CSS.
+    allowedStyles: {
+      "*": {
+        "text-align": [/^(left|right|center|justify|start|end)$/],
+      },
     },
     // Consenti le immagini inline incollate da Word (data URI in `src`): senza
     // questo lo schema `data:` non è tra quelli ammessi e la `src` viene rimossa.
@@ -196,10 +212,15 @@ export const getCategoryBySlug = cache(async (slug: string) => {
   } satisfies Category;
 });
 
-export async function getPostsByCategorySlug(slug: string, page = 1, perPage = 12) {
+export async function getPostsByCategorySlug(
+  slug: string,
+  page = 1,
+  perPage = 12,
+  search?: string,
+) {
   const category = await getCategoryBySlug(slug);
   if (!category) return null;
-  const list = await getPosts({ categories: category.id, page, perPage });
+  const list = await getPosts({ categories: category.id, page, perPage, search });
   return { category, ...list };
 }
 

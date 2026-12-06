@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NotebookPen } from "lucide-react";
+import { ArticleSearch } from "@/components/article-search";
 import { BackButton } from "@/components/back-button";
 import { Pagination } from "@/components/pagination";
 import { PostCard } from "@/components/post-card";
 import { getPostsByCategorySlug } from "@/lib/wordpress";
 
 type Props = {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 };
 
 export const revalidate = 300;
@@ -21,16 +23,28 @@ export const metadata: Metadata = {
   description,
 };
 
+/** URL del Diario preservando la ricerca attiva e impostando la pagina. */
+function diarioHref(query: string | undefined, page: number) {
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (page > 1) params.set("page", String(page));
+  const search = params.toString();
+  return search ? `/diario?${search}` : "/diario";
+}
+
 export default async function DiarioPage({ searchParams }: Props) {
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, q } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
+  const query = q?.trim() || undefined;
+  const isSearching = Boolean(query);
   const isFirstPage = page === 1;
-  const perPage = isFirstPage ? 13 : 12;
-  const result = await getPostsByCategorySlug("pensieri", page, perPage);
+  const perPage = isFirstPage && !isSearching ? 13 : 12;
+  const result = await getPostsByCategorySlug("pensieri", page, perPage, query);
   if (!result) notFound();
 
-  const featuredPost = isFirstPage && result.posts.length > 0 ? result.posts[0] : null;
-  const remainingPosts = isFirstPage ? result.posts.slice(1) : result.posts;
+  const featuredPost =
+    isFirstPage && !isSearching && result.posts.length > 0 ? result.posts[0] : null;
+  const remainingPosts = featuredPost ? result.posts.slice(1) : result.posts;
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-28 sm:pb-20 sm:pt-32">
@@ -58,6 +72,9 @@ export default async function DiarioPage({ searchParams }: Props) {
               {result.total === 1 ? "racconto custodito" : "pensieri e racconti custoditi"}
             </span>
           </div>
+          <div className="mt-6 max-w-md">
+            <ArticleSearch query={query} basePath="/diario" placeholder="Cerca nel Diario…" />
+          </div>
         </div>
 
         <div className="relative mx-auto aspect-[4/3] w-full max-w-[380px] overflow-hidden rounded-3xl border border-line/80 bg-card shadow-sm lg:mx-0 lg:ml-auto">
@@ -72,12 +89,12 @@ export default async function DiarioPage({ searchParams }: Props) {
         </div>
       </header>
 
-      {/* Storia più recente in evidenza (solo a pagina 1) */}
+      {/* Storia più recente in evidenza (solo a pagina 1 e senza ricerca attiva) */}
       {featuredPost ? (
         <section className="border-t border-line/80 pt-10 sm:pt-12">
           <div className="mb-6 flex items-center justify-between gap-4">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-              L'ultima pagina del taccuino
+              L&apos;ultima pagina del taccuino
             </p>
           </div>
           <div className="rounded-3xl border border-line/80 bg-card/90 p-5 shadow-sm transition hover:border-accent/40 sm:p-8">
@@ -89,7 +106,16 @@ export default async function DiarioPage({ searchParams }: Props) {
       {/* Le altre pagine del diario */}
       {remainingPosts.length > 0 ? (
         <section className="mt-12 border-t border-line/80 pt-10 sm:mt-14 sm:pt-12">
-          {isFirstPage ? (
+          {isSearching ? (
+            <div className="mb-6 flex flex-wrap items-center gap-3 text-sm">
+              <p className="text-muted">
+                {result.total} {result.total === 1 ? "racconto" : "racconti"} per “{query}”
+              </p>
+              <Link href="/diario" className="text-accent hover:underline">
+                Azzera ricerca
+              </Link>
+            </div>
+          ) : isFirstPage ? (
             <div className="mb-6">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
                 Archivio dei pensieri
@@ -109,7 +135,9 @@ export default async function DiarioPage({ searchParams }: Props) {
         </section>
       ) : !featuredPost ? (
         <p className="mt-8 rounded-3xl border border-line/80 bg-card/60 p-8 text-center text-muted">
-          Non ci sono ancora storie da mostrare.
+          {isSearching
+            ? "Nessun racconto trovato nel Diario. Prova con un'altra parola chiave."
+            : "Non ci sono ancora storie da mostrare."}
         </p>
       ) : null}
 
@@ -117,9 +145,7 @@ export default async function DiarioPage({ searchParams }: Props) {
         <Pagination
           page={page}
           totalPages={result.totalPages}
-          hrefFor={(nextPage) =>
-            nextPage <= 1 ? "/diario" : `/diario?page=${nextPage}`
-          }
+          hrefFor={(nextPage) => diarioHref(query, nextPage)}
         />
       </div>
     </div>

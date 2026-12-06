@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { ArticleSearch } from "@/components/article-search";
 import { BackButton } from "@/components/back-button";
 import { Pagination } from "@/components/pagination";
 import { PostCard } from "@/components/post-card";
@@ -7,10 +9,19 @@ import { getPostsByCategorySlug } from "@/lib/wordpress";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 };
 
 export const revalidate = 300;
+
+/** URL della rubrica preservando la ricerca attiva e impostando la pagina. */
+function rubricaHref(slug: string, query: string | undefined, page: number) {
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (page > 1) params.set("page", String(page));
+  const search = params.toString();
+  return search ? `/rubrica/${slug}?${search}` : `/rubrica/${slug}`;
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -25,12 +36,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function RubricaPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, q } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
+  const query = q?.trim() || undefined;
   if (slug === "pensieri") {
-    permanentRedirect(page > 1 ? `/diario?page=${page}` : "/diario");
+    permanentRedirect(rubricaHref("pensieri", query, page).replace("/rubrica/pensieri", "/diario"));
   }
-  const result = await getPostsByCategorySlug(slug, page, 12);
+  const result = await getPostsByCategorySlug(slug, page, 12, query);
   if (!result) notFound();
 
   return (
@@ -40,22 +52,48 @@ export default async function RubricaPage({ params, searchParams }: Props) {
       <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-6xl">{result.category.name}</h1>
       {result.category.description ? (
         <p className="mt-4 max-w-2xl text-lg text-muted">{result.category.description}</p>
-      ) : (
-        <p className="mt-4 text-muted">{result.total} articoli</p>
-      )}
+      ) : null}
 
-      <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-        {result.posts.map((post) => (
-          <PostCard key={post.id} post={post} />
-        ))}
+      <div className="mt-6 max-w-md">
+        <ArticleSearch
+          query={query}
+          basePath={`/rubrica/${slug}`}
+          placeholder={`Cerca in ${result.category.name}…`}
+        />
       </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
+        <span className="text-muted">
+          {result.total} {result.total === 1 ? "articolo" : "articoli"}
+        </span>
+        {query ? (
+          <>
+            <span className="inline-flex items-center rounded-full border border-line bg-white px-3 py-1 text-xs text-ink">
+              “{query}”
+            </span>
+            <Link href={`/rubrica/${slug}`} className="text-accent hover:underline">
+              Azzera ricerca
+            </Link>
+          </>
+        ) : null}
+      </div>
+
+      {result.posts.length > 0 ? (
+        <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {result.posts.map((post) => (
+            <PostCard key={post.id} post={post} />
+          ))}
+        </div>
+      ) : (
+        <p className="mt-8 rounded-3xl border border-line/80 bg-card/60 p-8 text-center text-muted">
+          Nessun articolo trovato in questa rubrica. Prova con un&apos;altra parola chiave.
+        </p>
+      )}
 
       <Pagination
         page={page}
         totalPages={result.totalPages}
-        hrefFor={(nextPage) =>
-          nextPage <= 1 ? `/rubrica/${slug}` : `/rubrica/${slug}?page=${nextPage}`
-        }
+        hrefFor={(nextPage) => rubricaHref(slug, query, nextPage)}
       />
     </div>
   );

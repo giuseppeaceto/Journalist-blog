@@ -4,17 +4,30 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Search, X } from "lucide-react";
 
-/** Costruisce l'URL dell'archivio preservando la categoria attiva. */
-function buildHref(query: string, cat?: string) {
+/** Costruisce l'URL della ricerca sulla pagina di destinazione, preservando la categoria. */
+function buildHref(basePath: string, query: string, cat?: string) {
   const params = new URLSearchParams();
   const trimmed = query.trim();
   if (trimmed) params.set("q", trimmed);
   if (cat) params.set("cat", cat);
   const search = params.toString();
-  return search ? `/articoli?${search}` : "/articoli";
+  return search ? `${basePath}?${search}` : basePath;
 }
 
-export function ArticleSearch({ query, cat }: { query?: string; cat?: string }) {
+type ArticleSearchProps = {
+  query?: string;
+  cat?: string;
+  /** Pagina su cui applicare la ricerca (archivio, rubrica o diario). */
+  basePath?: string;
+  placeholder?: string;
+};
+
+export function ArticleSearch({
+  query,
+  cat,
+  basePath = "/articoli",
+  placeholder = "Cerca tra tutti gli articoli…",
+}: ArticleSearchProps) {
   const router = useRouter();
   const [value, setValue] = useState(query ?? "");
   const [isPending, startTransition] = useTransition();
@@ -32,17 +45,17 @@ export function ArticleSearch({ query, cat }: { query?: string; cat?: string }) 
 
     const timer = setTimeout(() => {
       startTransition(() => {
-        router.replace(buildHref(value, cat), { scroll: false });
+        router.replace(buildHref(basePath, value, cat), { scroll: false });
       });
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [value, query, cat, router]);
+  }, [value, query, cat, basePath, router]);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     startTransition(() => {
-      router.replace(buildHref(value, cat), { scroll: false });
+      router.replace(buildHref(basePath, value, cat), { scroll: false });
     });
   };
 
@@ -56,7 +69,7 @@ export function ArticleSearch({ query, cat }: { query?: string; cat?: string }) 
         type="search"
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder="Cerca tra tutti gli articoli…"
+        placeholder={placeholder}
         aria-label="Cerca articoli"
         autoComplete="off"
         className="w-full rounded-full border border-line bg-white py-2.5 pl-10 pr-10 text-sm text-ink outline-none transition placeholder:text-muted/70 focus:border-accent/50 focus:ring-2 focus:ring-accent/15"

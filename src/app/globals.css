@@ -81,6 +81,9 @@ body {
 
 .article-body p {
   margin: 1.15em 0;
+  /* Giustificato come nel sito originale; un eventuale `text-align` inline
+     (preservato da cleanContent) ha comunque la precedenza. */
+  text-align: justify;
 }
 
 .article-body a {
