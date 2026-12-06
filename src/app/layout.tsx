@@ -28,9 +28,9 @@ export const metadata: Metadata = {
     locale: "it_IT",
     images: [
       {
-        url: "/Cover/diario.jpg",
-        width: 1280,
-        height: 815,
+        url: "/nadia_link.jpg",
+        width: 1522,
+        height: 1086,
         alt: "Nadia Clementi, giornalista",
       },
     ],
