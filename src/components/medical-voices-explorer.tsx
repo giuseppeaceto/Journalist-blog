@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, TouchEvent as ReactTouchEvent } from "react";
@@ -64,9 +65,11 @@ const pillars = [
 
 type MedicalVoicesExplorerProps = {
   voices: MedicalVoice[];
+  /** Immagini di copertina degli articoli, indicizzate per slug. */
+  images?: Record<string, string>;
 };
 
-export function MedicalVoicesExplorer({ voices }: MedicalVoicesExplorerProps) {
+export function MedicalVoicesExplorer({ voices, images }: MedicalVoicesExplorerProps) {
   const [specialty, setSpecialty] = useState("tutte");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(voices[0]?.id ?? null);
@@ -163,7 +166,7 @@ export function MedicalVoicesExplorer({ voices }: MedicalVoicesExplorerProps) {
           ref={sheetRef}
           data-dragging={dragY !== null ? "true" : "false"}
           style={{ "--sheet-y": `${sheetOffset}px` } as CSSProperties}
-          className={`medical-sheet pointer-events-auto flex flex-col overflow-hidden rounded-t-3xl border border-line/80 bg-white/95 shadow-2xl sm:h-full sm:max-h-none sm:rounded-2xl sm:shadow-xl ${
+          className={`voices-sheet pointer-events-auto flex flex-col overflow-hidden rounded-t-3xl border border-line/80 bg-white/95 shadow-2xl sm:h-full sm:max-h-none sm:rounded-2xl sm:shadow-xl ${
             detailOpen ? "h-auto max-h-[84dvh]" : "h-[84dvh]"
           }`}
         >
@@ -330,18 +333,25 @@ export function MedicalVoicesExplorer({ voices }: MedicalVoicesExplorerProps) {
                         <button
                           type="button"
                           onClick={() => handleSelectVoice(voice.id)}
-                          className={`w-full rounded-xl p-2.5 text-left transition ${
+                          className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition ${
                             isActive ? "bg-accent/10 ring-1 ring-accent/30" : "hover:bg-black/5"
                           }`}
                         >
-                          <p className="font-display text-sm font-semibold tracking-tight text-ink">
-                            {voice.name}
-                          </p>
-                          <p className="mt-0.5 text-xs font-medium text-accent">{voice.role}</p>
-                          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted">
-                            <MapPin className="size-3 shrink-0" />
-                            {voice.institution}, {voice.city}
-                          </p>
+                          <ListThumb src={images?.[voice.articleSlug]} alt={voice.articleTitle} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-display text-sm font-semibold tracking-tight text-ink">
+                              {voice.name}
+                            </span>
+                            <span className="mt-0.5 block truncate text-xs font-medium text-accent">
+                              {voice.role}
+                            </span>
+                            <span className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+                              <MapPin className="size-3 shrink-0" />
+                              <span className="truncate">
+                                {voice.institution}, {voice.city}
+                              </span>
+                            </span>
+                          </span>
                         </button>
                       </li>
                     );
@@ -451,6 +461,28 @@ export function MedicalVoicesExplorer({ voices }: MedicalVoicesExplorerProps) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Miniatura della copertina dell'articolo, con fallback quando manca. */
+function ListThumb({ src, alt }: { src?: string; alt: string }) {
+  return (
+    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-accent/10 ring-1 ring-line/60">
+      {src ? (
+        <Image
+          src={src}
+          alt={alt}
+          width={112}
+          height={112}
+          sizes="56px"
+          className="size-full object-cover object-top"
+        />
+      ) : (
+        <span className="flex size-full items-center justify-center text-accent/40">
+          <MapPin className="size-5" aria-hidden />
+        </span>
+      )}
+    </span>
   );
 }
 

@@ -53,6 +53,15 @@ export function formatDate(iso: string) {
   }).format(new Date(iso));
 }
 
+/** Esegue l'escape dei caratteri speciali HTML per le stringhe della popup della mappa. */
+export function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 export function readingMinutes(html: string) {
   const words = plainText(html).split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));

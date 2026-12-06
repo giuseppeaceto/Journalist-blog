@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { MedicalVoicesExplorer } from "@/components/medical-voices-explorer";
 import { medicalVoices } from "@/lib/medical-voices";
+import { getFeaturedImageBySlug } from "@/lib/wordpress";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Mappa delle voci mediche",
@@ -8,7 +11,9 @@ export const metadata: Metadata = {
     "Geografia editoriale interattiva delle interviste ai medici di Nadia Clementi: oltre 100 specialisti e strutture sanitarie raccontati nei suoi articoli.",
 };
 
-export default function MedicinaMappaPage() {
+export default async function MedicinaMappaPage() {
+  const images = await getFeaturedImageBySlug(medicalVoices.map((voice) => voice.articleSlug));
+
   return (
     <>
       {/* Preconnect al provider di tile/stile: risparmia l'handshake prima che la mappa parta. */}
@@ -18,7 +23,7 @@ export default function MedicinaMappaPage() {
       {/* Layout "mappa-app": la mappa occupa l'intera viewport, l'header flotta
           sopra e i pannelli di ricerca/elenco sono floating. */}
       <div className="h-dvh w-full">
-        <MedicalVoicesExplorer voices={medicalVoices} />
+        <MedicalVoicesExplorer voices={medicalVoices} images={images} />
       </div>
     </>
   );

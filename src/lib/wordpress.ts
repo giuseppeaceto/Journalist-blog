@@ -277,6 +277,55 @@ export const getTagBySlug = cache(async (slug: string): Promise<TermWithCount | 
   };
 });
 
+function chunk<T>(items: T[], size: number) {
+  const groups: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    groups.push(items.slice(index, index + size));
+  }
+  return groups;
+}
+
+type WpPostImage = { slug: string; featured_media: number };
+
+/**
+ * Immagine di copertina di ogni articolo, indicizzata per slug.
+ * Serve alle liste delle mappe (voci mediche, viaggi), che referenziano gli
+ * articoli per slug. Due passaggi, a lotti per non fare una richiesta per voce:
+ * slug -> id del media, poi id del media -> URL.
+ */
+export const getFeaturedImageBySlug = cache(
+  async (slugs: string[]): Promise<Record<string, string>> => {
+    const unique = Array.from(new Set(slugs.filter(Boolean)));
+    const mediaToSlug = new Map<number, string>();
+
+    for (const batch of chunk(unique, 30)) {
+      const result = await wpFetch<WpPostImage[]>("/posts", {
+        slug: batch.join(","),
+        per_page: 100,
+        _fields: "slug,featured_media",
+      });
+      for (const post of result.data) {
+        if (post.featured_media) mediaToSlug.set(post.featured_media, post.slug);
+      }
+    }
+
+    const images: Record<string, string> = {};
+    for (const batch of chunk(Array.from(mediaToSlug.keys()), 50)) {
+      const result = await wpFetch<{ id: number; source_url: string }[]>("/media", {
+        include: batch.join(","),
+        per_page: 100,
+        _fields: "id,source_url",
+      });
+      for (const item of result.data) {
+        const slug = mediaToSlug.get(item.id);
+        if (slug && item.source_url) images[slug] = item.source_url;
+      }
+    }
+
+    return images;
+  },
+);
+
 export const getPageBySlug = cache(async (slug: string) => {
   const result = await wpFetch<WpPage[]>("/pages", { slug });
   const page = result.data[0];

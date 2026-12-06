@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { ArrowRight, MapPinned } from "lucide-react";
 import { ArticleSearch } from "@/components/article-search";
 import { BackButton } from "@/components/back-button";
 import { Pagination } from "@/components/pagination";
 import { PostCard } from "@/components/post-card";
+import { travelVoices } from "@/lib/travel-voices";
 import { getPostsByCategorySlug } from "@/lib/wordpress";
 
 type Props = {
@@ -52,6 +55,46 @@ export default async function RubricaPage({ params, searchParams }: Props) {
       <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-6xl">{result.category.name}</h1>
       {result.category.description ? (
         <p className="mt-4 max-w-2xl text-lg text-muted">{result.category.description}</p>
+      ) : null}
+
+      {slug === "viaggi" ? (
+        <section className="mt-10 overflow-hidden rounded-3xl border border-line/80 bg-gradient-to-br from-card via-card to-paper shadow-sm lg:grid lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+          <div className="p-6 sm:p-8 lg:p-10">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-accent">
+              <MapPinned className="size-3.5" aria-hidden />
+              Geografia editoriale interattiva
+            </span>
+            <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl lg:text-4xl">
+              La Mappa dei viaggi
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
+              {travelVoices.length} reportage geolocalizzati, dai luoghi italiani ai grandi itinerari nel
+              mondo. Esplora le tappe per area geografica e apri ogni racconto direttamente dal pin.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <Link
+                href="/rubrica/viaggi/mappa"
+                className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-accent/90"
+              >
+                Apri la Mappa dei viaggi
+                <ArrowRight className="size-4" />
+              </Link>
+              <span className="text-xs font-medium text-muted">
+                {travelVoices.length} tappe in giro per il mondo
+              </span>
+            </div>
+          </div>
+
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-line lg:aspect-auto lg:h-full lg:min-h-[290px]">
+            <Image
+              src="/Cover/viaggi.jpg"
+              alt="Immagine di copertina della rubrica Viaggi"
+              fill
+              sizes="(max-width: 1024px) 100vw, 440px"
+              className="object-cover transition duration-500 hover:scale-[1.03]"
+            />
+          </div>
+        </section>
       ) : null}
 
       <div className="mt-6 max-w-md">

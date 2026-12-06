@@ -44,7 +44,7 @@ export function SiteHeader() {
 
   // Sulla mappa a tutta pagina l'header flotta sopra una superficie animata:
   // serve solido e senza backdrop-blur (che pesa sulla GPU con la mappa attiva).
-  const isMapApp = pathname === "/medicina/mappa";
+  const isMapApp = pathname === "/medicina/mappa" || pathname === "/rubrica/viaggi/mappa";
   const headerSurface = isMapApp
     ? "border border-line/80 bg-white/95 shadow-[0_12px_40px_-18px_rgba(11,18,32,0.35)]"
     : scrolled || mobileOpen

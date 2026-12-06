@@ -129,10 +129,10 @@ body {
   margin: 0.35rem 0;
 }
 
-/* I pin della mappa sono un layer vettoriale GeoJSON renderizzato su GPU
-   (vedi medical-voices-map.tsx): niente più elementi DOM da riposizionare a
+/* I pin delle mappe sono un layer vettoriale GeoJSON renderizzato su GPU
+   (vedi voices-map.tsx): niente più elementi DOM da riposizionare a
    ogni frame di pan/zoom. Restano solo gli stili della popup. */
-.medical-map-popup .maplibregl-popup-content {
+.voices-map-popup .maplibregl-popup-content {
   border-radius: 1rem;
   padding: 0.75rem 1rem;
   font-family: var(--font-body), Georgia, serif;
@@ -144,7 +144,7 @@ body {
   border: 1px solid var(--line);
 }
 
-.medical-map-popup .maplibregl-popup-content strong {
+.voices-map-popup .maplibregl-popup-content strong {
   font-family: var(--font-fraunces), Georgia, serif;
   font-size: 0.975rem;
   font-weight: 600;
@@ -153,25 +153,25 @@ body {
   color: var(--ink);
 }
 
-.medical-map-popup .maplibregl-popup-tip {
+.voices-map-popup .maplibregl-popup-tip {
   border-top-color: var(--line);
 }
 
-/* --- Pagina Mappa delle voci: layout "app" a tutta pagina --- */
+/* --- Pagine Mappa a tutta pagina: layout "app" --- */
 
 /* Il pannello è un bottom sheet su mobile (scostato via --sheet-y) e una
    colonna ancorata su desktop, dove il transform non serve e va azzerato. */
-.medical-sheet {
+.voices-sheet {
   transform: translateY(var(--sheet-y, 0px));
   transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.medical-sheet[data-dragging="true"] {
+.voices-sheet[data-dragging="true"] {
   transition: none;
 }
 
 @media (min-width: 640px) {
-  .medical-sheet {
+  .voices-sheet {
     transform: none;
     transition: none;
   }
@@ -181,8 +181,8 @@ body {
    attribuzione di MapLibre per non lasciarli sotto il foglio. */
 @media (max-width: 639px) {
 
-  .medical-map .maplibregl-ctrl-bottom-right,
-  .medical-map .maplibregl-ctrl-bottom-left {
+  .voices-map .maplibregl-ctrl-bottom-right,
+  .voices-map .maplibregl-ctrl-bottom-left {
     bottom: 10.5rem;
   }
 }
