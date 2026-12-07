@@ -84,7 +84,7 @@ export default async function HomePage() {
               <span aria-hidden className="h-px flex-1 bg-accent/60 hidden sm:block" />
             </div>
             <Link
-              href="/articoli"
+              href="/rubrica/storia-personaggi"
               className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent hover:underline"
             >
               Tutte le interviste
