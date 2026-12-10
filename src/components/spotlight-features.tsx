@@ -16,7 +16,7 @@ export function SpotlightFeatures() {
             title="Le mie pubblicazioni"
             description={book.description}
             href={book.href}
-            action="Scopri di più"
+            action="Vedi su Amazon"
             image={book.image}
             imageAlt={book.imageAlt}
             external

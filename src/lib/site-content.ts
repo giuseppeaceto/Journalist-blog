@@ -53,7 +53,7 @@ export const book = {
   subtitle: "Pubblicazioni",
   description:
     "L’Intelligenza Artificiale è solo uno strumento sofisticato o rappresenta una nuova forma di intelligenza con cui l’umanità dovrà confrontarsi? Un dialogo inedito con ChatGPT sul confine tra uomo e macchina, empatia e simulazione, realtà e finzione.",
-  href: "https://www.nadiaclementi.it/",
+  href: "https://www.amazon.it/Oltre-lUmano-Conversazione-lIntelligenza-Artificiale-ebook/dp/B0F24PVZH7",
   image: "/oltre-lumano.jpg",
   imageAlt: "Copertina del libro Oltre l’Umano di Nadia Clementi",
   icon: BookOpen,
